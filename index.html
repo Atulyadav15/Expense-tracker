@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Tracker - Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <script>const FT = {};</script>
+</head>
+<body>
+  <!-- ===== Toast Container ===== -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-relevant="additions"></div>
+
+  <!-- ===== Sidebar Overlay ===== -->
+  <div id="sidebarOverlay" class="hidden" style="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)"></div>
+
+  <!-- ===== Sidebar ===== -->
+  <aside id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <div class="logo" aria-hidden="true"><i class="fas fa-wallet"></i></div>
+      <span>Finance Tracker</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="dashboard" aria-current="page">
+        <span class="nav-icon"><i class="fas fa-chart-pie"></i></span> Dashboard
+      </button>
+      <button class="nav-item" data-tab="expenses">
+        <span class="nav-icon"><i class="fas fa-receipt"></i></span> Expenses
+      </button>
+      <button class="nav-item" data-tab="analytics">
+        <span class="nav-icon"><i class="fas fa-chart-line"></i></span> Analytics
+      </button>
+      <button class="nav-item" data-tab="budget">
+        <span class="nav-icon"><i class="fas fa-wallet"></i></span> Budget
+      </button>
+      <button class="nav-item" data-tab="goals">
+        <span class="nav-icon"><i class="fas fa-trophy"></i></span> Goals
+      </button>
+      <button class="nav-item" data-tab="calendar">
+        <span class="nav-icon"><i class="fas fa-calendar-alt"></i></span> Calendar
+      </button>
+      <button class="nav-item" data-tab="settings">
+        <span class="nav-icon"><i class="fas fa-cog"></i></span> Settings
+      </button>
+    </nav>
+    <div style="padding:12px 0;border-top:1px solid var(--border-glass);margin-top:auto">
+      <div class="flex items-center justify-between" style="padding:8px 14px">
+        <span style="font-size:0.75rem;font-weight:500;color:var(--text-muted)"><i class="fas fa-moon"></i> Dark Mode</span>
+        <label class="toggle" data-theme-toggle aria-label="Toggle dark mode">
+          <input type="checkbox" id="themeToggleCheckbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Main Wrapper ===== -->
+  <div class="main-wrapper">
+    <!-- ===== Header ===== -->
+    <header class="main-header">
+      <div class="flex items-center gap-3">
+        <button id="menuBtn" class="btn btn-ghost btn-sm btn-icon" aria-label="Toggle menu" style="display:none">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="currentDateTime" class="text-sm text-muted" style="font-weight:400;margin-top:2px"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-primary btn-sm" data-add-expense aria-label="Add expense"><i class="fas fa-plus"></i> Add</button>
+        <button class="btn btn-secondary btn-sm" data-export-csv aria-label="Export CSV"><i class="fas fa-download"></i></button>
+      </div>
+    </header>
+
+    <!-- ===== Main Content ===== -->
+    <main class="main-content">
+
+      <!-- ===== DASHBOARD TAB ===== -->
+      <div id="tab-dashboard" class="tab-content active">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="welcomeMessage" class="text-gradient" style="font-size:1.5rem">Good Morning ☀️</h2>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="dashboard-stats grid-4 mb-6" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+          <div class="stat-card animate-fadeIn stagger-1">
+            <div class="icon-wrap" style="background:rgba(99,102,241,0.12);color:#6366f1"><i class="fas fa-indian-rupee-sign"></i></div>
+            <div class="label">Today's Expenses</div>
+            <div class="value" id="todayExpenses">₹0</div>
+          </div>
+          <div class="stat-card animate-fadeIn stagger-2">
+            <div class="icon-wrap" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fas fa-calendar-week"></i></div>
+            <div class="label">Weekly Expenses</div>
+            <div class="value" id="weeklyExpenses">₹0</div>
+          </div>
+          <div class="stat-card animate-fadeIn stagger-3">
+            <div class="icon-wrap" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i class="fas fa-calendar-alt"></i></div>
+            <div class="label">Monthly Expenses</div>
+            <div class="value" id="monthlyExpenses">₹0</div>
+          </div>
+          <div class="stat-card animate-fadeIn stagger-4">
+            <div class="icon-wrap" style="background:rgba(59,130,246,0.12);color:#3b82f6"><i class="fas fa-calculator"></i></div>
+            <div class="label">Avg Daily Expense</div>
+            <div class="value" id="avgDailyExpense">₹0</div>
+          </div>
+          <div class="stat-card animate-fadeIn stagger-5">
+            <div class="icon-wrap" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fas fa-arrow-up"></i></div>
+            <div class="label">Highest Expense</div>
+            <div class="value" id="highestExpense">₹0</div>
+          </div>
+          <div class="stat-card animate-fadeIn stagger-6">
+            <div class="icon-wrap" style="background:rgba(236,72,153,0.12);color:#ec4899"><i class="fas fa-exchange-alt"></i></div>
+            <div class="label">Transactions</div>
+            <div class="value" id="totalTransactions">0</div>
+          </div>
+        </div>
+
+        <!-- Dashboard grid -->
+        <div class="dashboard-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div style="grid-column:span 2">
+            <!-- Budget & Total -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px">
+              <div class="glass-card" style="padding:20px;text-align:center">
+                <div class="label" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:4px">Total Expenses</div>
+                <div class="value" id="totalExpenses" style="font-size:1.5rem">₹0</div>
+              </div>
+              <div class="glass-card" style="padding:20px;text-align:center">
+                <div class="label" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:4px">Monthly Budget</div>
+                <div class="value" id="monthlyBudget2" style="font-size:1.5rem">Not set</div>
+              </div>
+              <div class="glass-card" style="padding:20px;text-align:center">
+                <div class="label" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:4px">Remaining</div>
+                <div class="value" id="remainingBudget2" style="font-size:1.5rem">N/A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Budget Ring (dashboard) -->
+          <div class="glass-card" style="padding:24px;display:flex;flex-direction:column;align-items:center">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-circle" style="color:var(--primary);margin-right:8px;font-size:0.6rem;vertical-align:middle"></i>Budget Overview</h3>
+            <div id="dashBudgetRing"></div>
+            <div id="dashNoBudgetMsg" class="text-muted text-sm" style="margin-top:16px">No budget set</div>
+            <div id="dashBudgetInfo" class="w-full" style="margin-top:16px"></div>
+            <div id="dashBudgetProgressContainer" class="w-full hidden" style="margin-top:12px">
+              <div class="progress-bar-track">
+                <div id="dashBudgetProgressBar" class="progress-bar-fill" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Categories -->
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-list" style="color:var(--primary);margin-right:8px;font-size:0.6rem;vertical-align:middle"></i>Top Spending Categories</h3>
+            <div id="topCategories"></div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="glass-card" style="padding:24px;grid-column:span 2">
+            <div class="flex items-center justify-between mb-4">
+              <h3 style="font-size:0.9rem"><i class="fas fa-clock" style="color:var(--primary);margin-right:8px;font-size:0.6rem;vertical-align:middle"></i>Recent Transactions</h3>
+              <button class="btn btn-ghost btn-sm" data-tab="expenses">View All</button>
+            </div>
+            <div id="recentTransactions"></div>
+          </div>
+
+          <!-- Insights -->
+          <div class="glass-card" style="padding:24px;grid-column:span 2">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-lightbulb" style="color:var(--primary);margin-right:8px;font-size:0.6rem;vertical-align:middle"></i>Smart Insights</h3>
+            <div id="insightsContainer" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== EXPENSES TAB ===== -->
+      <div id="tab-expenses" class="tab-content">
+        <div class="flex items-center justify-between mb-4">
+          <h2>Expense History <span class="badge badge-primary" id="totalExpenseCount">0</span></h2>
+          <button class="btn btn-primary btn-sm" data-add-expense><i class="fas fa-plus"></i> Add Expense</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="expenseSearch">🔍</label>
+            <input type="text" id="expenseSearch" class="input-field" placeholder="Search expenses..." style="width:200px;padding:8px 12px" aria-label="Search expenses">
+          </div>
+          <div class="filter-group">
+            <label for="filterCategory">Category</label>
+            <select id="filterCategory" class="input-field" style="width:160px;padding:8px 12px" aria-label="Filter by category"></select>
+          </div>
+          <div class="filter-group">
+            <label for="filterMonth">Month</label>
+            <select id="filterMonth" class="input-field" style="width:130px;padding:8px 12px" aria-label="Filter by month">
+              <option value="all">All</option>
+              <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option>
+              <option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option>
+              <option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option>
+              <option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="sortExpenses">Sort</label>
+            <select id="sortExpenses" class="input-field" style="width:160px;padding:8px 12px" aria-label="Sort expenses">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+              <option value="alpha-asc">A-Z</option>
+              <option value="alpha-desc">Z-A</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="startDate">From</label>
+            <input type="date" id="startDate" class="input-field" style="width:140px;padding:8px 12px" aria-label="Start date">
+          </div>
+          <div class="filter-group">
+            <label for="endDate">To</label>
+            <input type="date" id="endDate" class="input-field" style="width:140px;padding:8px 12px" aria-label="End date">
+          </div>
+        </div>
+
+        <!-- Expense Table -->
+        <div class="table-wrap">
+          <table role="table" aria-label="Expense list">
+            <thead>
+              <tr>
+                <th style="width:40px"></th>
+                <th>Category</th>
+                <th>Description</th>
+                <th style="text-align:right">Amount</th>
+                <th>Date</th>
+                <th style="width:120px;text-align:right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon"><i class="fas fa-receipt"></i></div>
+            <h3>No expenses found</h3>
+            <p>Start tracking by adding your first expense!</p>
+            <button class="btn btn-primary btn-sm mt-4" data-add-expense><i class="fas fa-plus"></i> Add Expense</button>
+          </div>
+          <div id="pagination" class="pagination"></div>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS TAB ===== -->
+      <div id="tab-analytics" class="tab-content">
+        <h2 class="mb-4">Analytics & Charts</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px">
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-chart-pie" style="color:var(--primary);margin-right:8px"></i>Expenses by Category</h3>
+            <canvas id="pieChart" height="220" aria-label="Pie chart of expenses by category"></canvas>
+          </div>
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-chart-line" style="color:var(--primary);margin-right:8px"></i>Monthly Trend</h3>
+            <canvas id="lineChart" height="220" aria-label="Line chart of monthly spending trend"></canvas>
+          </div>
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-chart-bar" style="color:var(--primary);margin-right:8px"></i>Weekly Expenses</h3>
+            <canvas id="barChart" height="220" aria-label="Bar chart of weekly expenses"></canvas>
+          </div>
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-circle" style="color:var(--primary);margin-right:8px"></i>Budget Usage</h3>
+            <canvas id="doughnutChart" height="220" aria-label="Doughnut chart of budget usage"></canvas>
+          </div>
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-calendar-day" style="color:var(--primary);margin-right:8px"></i>Daily Spending (Last 7 Days)</h3>
+            <canvas id="dailyChart" height="220" aria-label="Bar chart of daily spending"></canvas>
+          </div>
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px;font-size:0.9rem"><i class="fas fa-lightbulb" style="color:var(--primary);margin-right:8px"></i>Insights</h3>
+            <div id="insightsContainer2" style="display:grid;gap:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== BUDGET TAB ===== -->
+      <div id="tab-budget" class="tab-content">
+        <h2 class="mb-4">Budget Management</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px">
+          <!-- Set Budget -->
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px"><i class="fas fa-coins" style="color:var(--primary);margin-right:8px"></i>Set Monthly Budget</h3>
+            <form id="budgetForm">
+              <div class="input-group mb-4">
+                <label for="budgetInput">Budget Amount</label>
+                <input type="number" id="budgetInput" class="input-field" min="0" step="1" placeholder="e.g. 50000" required aria-required="true">
+              </div>
+              <div class="input-group mb-4">
+                <label for="budgetMonth">Month</label>
+                <select id="budgetMonth" class="input-field">
+                  <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                  <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                  <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                  <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+                </select>
+              </div>
+              <div class="input-group mb-4">
+                <label for="budgetYear">Year</label>
+                <input type="number" id="budgetYear" class="input-field" value="2026" min="2024" max="2030">
+              </div>
+              <button type="submit" class="btn btn-primary w-full">Save Budget</button>
+            </form>
+          </div>
+          <!-- Budget Overview -->
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px"><i class="fas fa-chart-simple" style="color:var(--primary);margin-right:8px"></i>Budget Overview</h3>
+            <div id="budgetRing" style="display:flex;justify-content:center;margin-bottom:16px"></div>
+            <div id="budgetProgressContainer" class="w-full hidden">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">
+                <span id="budgetProgressLabel"></span>
+                <span id="budgetProgressPercent"></span>
+              </div>
+              <div class="progress-bar-track">
+                <div id="budgetProgressBar" class="progress-bar-fill" style="width:0%"></div>
+              </div>
+            </div>
+            <div id="noBudgetMsg" class="empty-state" style="padding:30px">
+              <div class="empty-icon"><i class="fas fa-sliders"></i></div>
+              <h3>No budget set</h3>
+              <p>Set a monthly budget to track your spending.</p>
+            </div>
+            <div id="budgetInfo" class="w-full" style="margin-top:16px"></div>
+            <div id="budgetWarning" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(245,158,11,0.12);color:var(--warning);font-size:0.85rem;font-weight:500;text-align:center">
+              <i class="fas fa-exclamation-triangle"></i> Warning: You've used 80% of your budget!
+            </div>
+            <div id="budgetAlert" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(239,68,68,0.12);color:var(--danger);font-size:0.85rem;font-weight:500;text-align:center">
+              <i class="fas fa-exclamation-circle"></i> Alert: Budget exceeded!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== GOALS TAB ===== -->
+      <div id="tab-goals" class="tab-content">
+        <div class="flex items-center justify-between mb-4">
+          <h2>Savings Goals 🎯</h2>
+          <button class="btn btn-primary btn-sm" data-add-goal><i class="fas fa-plus"></i> New Goal</button>
+        </div>
+        <div id="goalsList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"></div>
+        <div id="goalsEmpty" class="empty-state">
+          <div class="empty-icon"><i class="fas fa-trophy"></i></div>
+          <h3>No savings goals yet</h3>
+          <p>Create your first financial goal!</p>
+          <button class="btn btn-primary btn-sm mt-4" data-add-goal><i class="fas fa-plus"></i> Create Goal</button>
+        </div>
+      </div>
+
+      <!-- ===== CALENDAR TAB ===== -->
+      <div id="tab-calendar" class="tab-content">
+        <h2 class="mb-4">Calendar View 📅</h2>
+        <div class="glass-card" style="padding:24px">
+          <div id="calendarView"></div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS TAB ===== -->
+      <div id="tab-settings" class="tab-content">
+        <h2 class="mb-4">Settings ⚙️</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px">
+          <!-- Preferences -->
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px">Preferences</h3>
+            <div class="settings-group">
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-palette" style="margin-right:8px;color:var(--primary)"></i> Theme</div>
+                <select id="settingTheme" class="input-field" style="width:140px;padding:6px 10px">
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-money-bill" style="margin-right:8px;color:var(--primary)"></i> Currency</div>
+                <select id="settingCurrency" class="input-field" style="width:200px;padding:6px 10px"></select>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-language" style="margin-right:8px;color:var(--primary)"></i> Language</div>
+                <select id="settingLanguage" class="input-field" style="width:160px;padding:6px 10px"></select>
+              </div>
+            </div>
+          </div>
+          <!-- Data Management -->
+          <div class="glass-card" style="padding:24px">
+            <h3 style="margin-bottom:16px">Data Management</h3>
+            <div class="settings-group">
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-download" style="margin-right:8px;color:var(--primary)"></i> Export CSV</div>
+                <button class="btn btn-secondary btn-sm" data-export-csv>Download</button>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-file-code" style="margin-right:8px;color:var(--primary)"></i> Export JSON</div>
+                <button class="btn btn-secondary btn-sm" data-export-json>Download</button>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-file-pdf" style="margin-right:8px;color:var(--primary)"></i> Export PDF</div>
+                <button class="btn btn-secondary btn-sm" data-export-pdf>Download</button>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-upload" style="margin-right:8px;color:var(--primary)"></i> Import JSON</div>
+                <div>
+                  <input type="file" id="importJsonInput" accept=".json" style="display:none">
+                  <button class="btn btn-secondary btn-sm" id="importJsonBtn">Browse</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label"><i class="fas fa-database" style="margin-right:8px;color:var(--primary)"></i> Export Full Backup</div>
+                <button class="btn btn-secondary btn-sm" id="exportJsonBtn">Download</button>
+              </div>
+            </div>
+            <div class="settings-group" style="border-bottom:none;padding-bottom:0">
+              <div class="setting-row">
+                <div class="setting-label" style="color:var(--danger)"><i class="fas fa-trash-alt" style="margin-right:8px"></i> Reset All Data</div>
+                <button class="btn btn-danger btn-sm" id="resetDataBtn">Reset</button>
+              </div>
+            </div>
+          </div>
+          <!-- Custom Categories -->
+          <div class="glass-card" style="padding:24px">
+            <div class="flex items-center justify-between mb-4">
+              <h3><i class="fas fa-tags" style="color:var(--primary);margin-right:8px"></i> Custom Categories</h3>
+              <button class="btn btn-primary btn-sm" data-add-category><i class="fas fa-plus"></i></button>
+            </div>
+            <form id="customCategoryForm" class="mb-4" style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="newCategoryName" class="input-field" placeholder="Category name" style="flex:1;min-width:120px;padding:8px 12px" required>
+              <input type="text" id="newCategoryIcon" class="input-field" placeholder="Icon (e.g. 🎮)" style="width:80px;padding:8px 12px">
+              <input type="color" id="newCategoryColor" class="input-field" value="#6366f1" style="width:44px;height:38px;padding:2px">
+              <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+            <div id="customCategoriesList"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== EXPENSE MODAL ===== -->
+  <div id="expenseModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="expenseModalTitle"><i class="fas fa-plus-circle" style="margin-right:8px;color:var(--primary)"></i>Add Expense</h2>
+        <button class="modal-close" aria-label="Close modal"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="expenseForm">
+        <input type="hidden" id="expenseId">
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="expenseDescription">Description</label>
+            <input type="text" id="expenseDescription" class="input-field" placeholder="What did you spend on?" required aria-required="true" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label for="expenseAmount">Amount</label>
+            <input type="number" id="expenseAmount" class="input-field" min="0.01" step="0.01" placeholder="0.00" required aria-required="true">
+          </div>
+          <div class="input-group">
+            <label for="expenseCategory">Category</label>
+            <select id="expenseCategory" class="input-field" required aria-required="true"></select>
+          </div>
+          <div class="input-group">
+            <label for="expenseDate">Date</label>
+            <input type="date" id="expenseDate" class="input-field" required aria-required="true">
+          </div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <button type="button" class="btn btn-secondary" style="flex:1" onclick="FT.UI.closeModal('expenseModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary" style="flex:1">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== GOAL MODAL ===== -->
+  <div id="goalModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="goalModalTitle"><i class="fas fa-trophy" style="margin-right:8px;color:var(--primary)"></i>New Savings Goal</h2>
+        <button class="modal-close" aria-label="Close modal"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="goalForm">
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="goalName">Goal Name</label>
+            <input type="text" id="goalName" class="input-field" placeholder="e.g. New Laptop" required aria-required="true">
+          </div>
+          <div class="input-group">
+            <label for="goalTarget">Target Amount</label>
+            <input type="number" id="goalTarget" class="input-field" min="1" step="1" placeholder="100000" required aria-required="true">
+          </div>
+          <div class="input-group">
+            <label for="goalIcon">Icon</label>
+            <input type="text" id="goalIcon" class="input-field" value="🎯" placeholder="🎯">
+          </div>
+          <div class="input-group">
+            <label for="goalDeadline">Deadline (optional)</label>
+            <input type="date" id="goalDeadline" class="input-field">
+          </div>
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <button type="button" class="btn btn-secondary" style="flex:1" onclick="FT.UI.closeModal('goalModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary" style="flex:1">Create Goal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== CATEGORY MODAL ===== -->
+  <div id="categoryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="categoryModalTitle"><i class="fas fa-tag" style="margin-right:8px;color:var(--primary)"></i>Custom Categories</h2>
+        <button class="modal-close" aria-label="Close modal"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="customCategoryForm2" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+          <input type="text" id="newCategoryName2" class="input-field" placeholder="Name" style="flex:1;min-width:100px;padding:8px 12px" required>
+          <input type="text" id="newCategoryIcon2" class="input-field" placeholder="Icon" style="width:60px;padding:8px 12px">
+          <input type="color" id="newCategoryColor2" class="input-field" value="#6366f1" style="width:40px;height:38px;padding:2px">
+          <button type="submit" class="btn btn-primary btn-sm">Add</button>
+        </form>
+        <div id="customCategoriesList2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CALENDAR DAY MODAL ===== -->
+  <div id="calendarModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2><i class="fas fa-calendar-day" style="margin-right:8px;color:var(--primary)"></i>Day Details</h2>
+        <button class="modal-close" aria-label="Close modal"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== Scripts (load in order) ===== -->
+  <script src="js/data.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/shortcuts.js"></script>
+  <script src="js/expenses.js"></script>
+  <script src="js/budget.js"></script>
+  <script src="js/goals.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/insights.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
